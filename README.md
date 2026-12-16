@@ -17,7 +17,7 @@ This repository contains the source code and documentation for **Astrocyte Fluor
 
 Install [Project Leap](https://dingchengwang.github.io/Project-Leap/en/downloads/) on an **Apple Silicon Mac running macOS 27 or later**. In **Modules & Maintenance**, find **Astrocyte Fluorescence Intensity Measurement** and click **Install analysis module**. Project Leap installs the required scientific runtime, models, and Fiji. Wait for **Module ready** before starting an analysis.
 
-If the module is already installed, go to **Settings → Software updates → Check for Updates**. Project Leap offers new module versions once they appear in its update catalog. A release may appear on GitHub first.
+If the module is already installed, go to **Settings → Software updates → Check for Updates**.
 
 Use one calibrated, multichannel `.tif` or `.tiff` file. Include DAPI, at least one structural marker (eGFP or GFAP), and one target marker (KCNN1, KCNN2, KCNN3, or KCNJ10), each in a separate channel. Export microscope data with the Z axis, pixel dimensions, and Z spacing intact. Merged RGB images are unsuitable. If GFAP is the only structural marker, use mature samples only.
 

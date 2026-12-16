@@ -3,24 +3,22 @@
 ## 1.1.2 — Candidate ranking and DAPI processing / 候选排序与 DAPI 图像处理
 
 - When ranking candidate masks within a Z window, the eGFP workflow reuses the intersection over union (IoU) for pairs it has already compared.
-- As each thread finishes calculating the normalization bounds for one DAPI plane, it can start the next. The thread limit stays the same, and the module returns the results in the original Z order.
-- For integer DAPI images, the module skips a redundant scan for nonfinite values. It still checks floating-point images for NaN and infinity.
+- As each thread finishes calculating the normalization bounds for one DAPI plane, it can start the next.
+- For integer DAPI images, the module skips a redundant scan for nonfinite values.
 
-The criteria for selecting the Z range and defining ROIs are unchanged. Fiji still measures raw target-channel intensities on the maximum-intensity projection of the selected Z range, with background signal included.
+### 中文说明
 
-- 在 eGFP 分析中，同一 Z 窗口内的候选掩膜分阶段排序。后续排序会复用已比较过的掩膜对的交并比（IoU）。
-- 计算 DAPI 逐层归一化的上下限时，每个线程完成一层后即可处理下一层。并发上限保持不变，结果仍按原始 Z 层顺序汇总。
-- 整数型 DAPI 图像不含 NaN 或无穷值，模块会跳过这项检查。浮点型图像仍按原规则检查。
-
-Z 范围的选择标准和 ROI 定义保持不变。Fiji 仍在所选 Z 范围的最大强度投影上测量目标通道的原始灰度值，保留其中的背景信号。
+- 在 eGFP 分析中，模块对同一 Z 窗口内的候选掩膜分阶段排序时，会复用已算出的交并比（IoU）。
+- 计算 DAPI 逐层归一化的上下限时，每个线程完成一层后即可处理下一层。
+- 处理整数型 DAPI 图像时，模块会跳过对 NaN 和无穷值的重复检查。
 
 ## 1.1.1 — shared runtime compatibility / 共享运行环境兼容修复
 
-This release fixes an analysis startup error: the module now correctly uses the shared analysis environment installed by Project Leap. Analysis algorithms, models, and parameters remain unchanged.
+This release fixes an analysis startup error: the module now correctly uses the shared analysis environment installed by Project Leap.
 
 Install **Astrocyte Fluorescence Intensity Measurement** from **Modules & Maintenance** in [Project Leap v1.0.0](https://github.com/DingchengWang/Project-Leap/releases/tag/v1.0.0). To update an installed module, go to **Settings → Software updates → Check for Updates**.
 
-本版修复了分析启动错误：模块现在能正确使用由 Project Leap 安装的共享分析环境。分析算法、模型和参数保持不变。
+本版修复了分析启动错误：模块现在能正确使用由 Project Leap 安装的共享分析环境。
 
 请在 [Project Leap v1.0.0](https://github.com/DingchengWang/Project-Leap/releases/tag/v1.0.0) 的“**功能与维护**”中安装“**星形胶质细胞荧光强度分析**”。更新已安装的模块时，请进入“**设置 → 软件更新 → 检查更新**”。
 
@@ -36,7 +34,7 @@ This release brings the standalone fluorescence workflow into Project Leap, with
 | Analysis and results | The desktop interface shows progress, opens Fiji for the measurement or review choice, and manages result files and job history. |
 | Final ROI retention | `IHC_2D_ROI_Archive.zip` joins the three PNGs, TXT report, and XLSX workbook, preserving final geometry and its correspondence to the measurements. |
 
-Z selection, automatic segmentation, age-profile rules, Fiji editing including Trim Processes, and raw-grayscale measurement were retained from the earlier workflow. [Methods](docs/methods.en.md) describes the scientific rules used by the current module.
+[Methods](docs/methods.en.md) describes the scientific rules used by the current module.
 
 本版将独立脚本的荧光分析流程整合到 Project Leap，增加自动输入准备，并通过桌面界面管理分析、Fiji 审核和结果：
 
@@ -48,7 +46,7 @@ Z selection, automatic segmentation, age-profile rules, Fiji editing including T
 | 分析与结果管理 | 桌面界面显示分析进度，打开 Fiji 供用户选择直接测量或先审核区域，并管理结果文件和历史任务。 |
 | 最终 ROI 保留 | 在原有三幅 PNG、TXT 报告和 XLSX 工作簿之外新增 `IHC_2D_ROI_Archive.zip`，保存最终区域形状及其与测量结果的对应关系。 |
 
-Z 范围选择、自动分割、年龄配置、包含 Trim Processes 的 Fiji 编辑，以及原始灰度测量，均沿用先前流程。当前模块的科学规则见[分析方法](docs/methods.zh.md)。
+当前模块的科学规则见[分析方法](docs/methods.zh.md)。
 
 ## 1.0.1 — preserved standalone package / 保留的独立脚本包
 

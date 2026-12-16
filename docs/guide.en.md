@@ -9,7 +9,7 @@ This guide walks you through an analysis with **Astrocyte Fluorescence Intensity
 [Download Project Leap](https://dingchengwang.github.io/Project-Leap/en/downloads/) for an Apple Silicon Mac running macOS 27 or later. To change the interface language, go to **Settings → Language & appearance → Interface language**. You can choose **English**, **Español**, or **中文**. Fiji uses its own language settings.
 
 - To **install the module**, open **Modules & Maintenance**, find **Astrocyte Fluorescence Intensity Measurement**, and click **Install analysis module**. Project Leap installs the required scientific runtime, models, and Fiji. Wait for **Module ready**.
-- To **update an installed module**, go to **Settings → Software updates → Check for Updates**. Project Leap offers the version in its update catalog, which may differ from the latest GitHub release. Check the installed version in **Modules & Maintenance**.
+- To **update an installed module**, go to **Settings → Software updates → Check for Updates**. Check the installed version in **Modules & Maintenance**.
 
 Prepare one multichannel TIFF with DAPI, at least one structural marker (eGFP or GFAP), and one target marker (KCNN1, KCNN2, KCNN3, or KCNJ10) in separate channels. Keep the Z axis and the physical spacing along X, Y, and Z. Project Leap reads the calibration and creates single-channel working images automatically. A merged RGB image cannot serve as input. See [Input data and channel roles](methods.en.md#input-data-and-channel-roles) for supported layouts.
 
@@ -38,7 +38,7 @@ With eGFP, **Automatic** under **Sample Age** selects a processing profile from 
 
 ## 3. Start the analysis
 
-Click **Start analysis** in the analysis-status panel. The application creates calibrated single-channel working TIFFs in a separate task directory, then selects the analysis depth and proposes Whole Cell, Soma, and Processes ROIs. It preserves the original TIFF, its pixel values, and its location.
+Click **Start analysis** in the analysis-status panel. Project Leap opens the original TIFF in read-only mode and creates calibrated, single-channel working copies in a separate task folder. It then selects the analysis depth and proposes Whole Cell, Soma, and Processes ROIs.
 
 If Start analysis is unavailable, check the displayed module status, required series/time selection, channel assignments, and GFAP-only age setting. During analysis, keep Project Leap and Fiji open. When the status becomes **Awaiting Fiji review**, click **Review in Fiji** to bring Fiji forward.
 
@@ -75,7 +75,7 @@ Check that the outlines follow the intended cell structures and exclude unrelate
 | What you see | Where to act and what follows |
 |---|---|
 | An unwanted cell | Select its row in any manager and click **Delete Selected ID(s)**. All three regions belonging to that cell are removed. The last remaining cell cannot be deleted; if no valid cells remain, use **Cancel Analysis**. |
-| One cell represented by separate IDs | In the Soma manager, select at least two rows and click **Merge Selected Soma IDs**. The program checks whether the selected Soma boundaries form a connected proximity chain with gaps no greater than **1.0 µm**. You do not measure the gaps manually. A distance rejection leaves the ROIs unchanged; inspect all three regions after a successful merge. |
+| One cell represented by separate IDs | In the Soma manager, select at least two rows and click **Merge Selected Soma IDs**. The program automatically checks whether the selected Soma boundaries form a connected proximity chain with gaps no greater than **1.0 µm**. It retains the existing ROIs if the distance condition fails. After a successful merge, inspect all three regions. |
 | Multiple cells in one whole-cell ROI | Select exactly one row in the Whole Cell manager and click **Split Selected Whole Cell**, when available. The program searches for one additional supported DAPI nucleus and recalculates two cells. Inspect the result; insufficient evidence can cause rejection. |
 | A Soma ROI that is too small | Select exactly one row in the Soma manager and click **Enlarge Selected Soma**, when available. The program recalculates the boundary from local evidence and updates the other regions with it. |
 | Unwanted process areas | Open **Trim Processes** in the Processes manager and follow the draft-and-preview steps below. |
@@ -83,9 +83,9 @@ Check that the outlines follow the intended cell structures and exclude unrelate
 To trim processes:
 
 1. In any Composite view, draw a freehand area around the unwanted region and release. You do not need to preselect a cell; a stroke can affect several cells.
-2. Click **Preview Trim**. Inspect the affected IDs and the yellow area proposed for deletion. Formal ROI outlines have not changed yet. After this first preview, further drawing and draft changes update the preview automatically.
+2. Click **Preview Trim**. Inspect the affected IDs and the yellow area proposed for deletion. Formal ROIs are updated when you apply a valid draft with **Confirm Trim**. After this first preview, further drawing and draft changes update the preview automatically.
 3. Use **Clear Cell Draft** to remove the selected affected ID's draft, or **Undo** to reverse a draft action. **Cancel** discards the entire open draft.
-4. Wait for the current preview, then click **Confirm Trim**. The program removes the accepted pixels from Whole Cell and Processes together, leaving Soma unchanged. It blocks a stale preview, a draft that removes no process pixels, removal of all Processes from an affected cell, or a new disconnection of retained processes from Soma. Adjust the draft if it is rejected.
+4. Wait for the preview to reflect your latest edits, then click **Confirm Trim**. Each trim must remove some process pixels, leave part of the Processes region in every affected cell, and avoid creating new breaks between the remaining processes and Soma. If the draft is rejected, adjust it and preview it again. Once you confirm, Fiji removes the selected pixels from Whole Cell and Processes together and preserves Soma.
 
 <!-- leap-media:start trim-processes-preview -->
 <p align="center">
