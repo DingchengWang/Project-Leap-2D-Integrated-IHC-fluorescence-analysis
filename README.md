@@ -4,7 +4,7 @@
 
 Project Leap 2D delineates whole-cell, soma, and process regions in multichannel immunohistochemistry (IHC) images of astrocytes. It combines open-source segmentation models with Project Leap's original method for defining regions of interest (ROIs). A customized Fiji (ImageJ) workflow then measures multiple target-channel fluorescence metrics within these regions. Researchers can measure the automatically generated regions directly or review and edit them before measurement.
 
-This repository contains source and documentation for **v1.1.1** of the **Astrocyte Fluorescence Intensity Measurement** module. Install it through **Project Leap v1.0.0**, available from the [Project Leap website](https://dingchengwang.github.io/Project-Leap/en/). Version changes are recorded in [CHANGELOG.md](CHANGELOG.md).
+This repository contains the source code and documentation for **Astrocyte Fluorescence Intensity Measurement v1.1.2**. The [user guide](docs/guide.en.md) shows the interface in **Project Leap v1.0.1**. See the [changelog](CHANGELOG.md) for changes to the module.
 
 <!-- leap-media:start whole-cell-result -->
 <p align="center">
@@ -15,9 +15,11 @@ This repository contains source and documentation for **v1.1.1** of the **Astroc
 
 ## Prepare an image and install the module
 
-Use an **Apple Silicon Mac running macOS 27 or later**. In Project Leap, open **Modules & Maintenance**, install **Astrocyte Fluorescence Intensity Measurement**, and wait for **Module ready**. The application installs the scientific runtime, models, and Fiji with the module.
+Install [Project Leap](https://dingchengwang.github.io/Project-Leap/en/downloads/) on an **Apple Silicon Mac running macOS 27 or later**. In **Modules & Maintenance**, find **Astrocyte Fluorescence Intensity Measurement** and click **Install analysis module**. Project Leap installs the required scientific runtime, models, and Fiji. Wait for **Module ready** before starting an analysis.
 
-Prepare one multichannel `.tif` or `.tiff` with separate DAPI, eGFP and/or GFAP channels, plus one target: KCNN1, KCNN2, KCNN3, or KCNJ10. The image must retain its Z axis and physical pixel and slice spacing. Export microscope acquisition files as calibrated TIFFs; merged RGB pictures are unsuitable. GFAP-only analysis supports mature astrocytes only.
+If the module is already installed, go to **Settings → Software updates → Check for Updates**. Project Leap offers new module versions once they appear in its update catalog. A release may appear on GitHub first.
+
+Use one calibrated, multichannel `.tif` or `.tiff` file. Include DAPI, at least one structural marker (eGFP or GFAP), and one target marker (KCNN1, KCNN2, KCNN3, or KCNJ10), each in a separate channel. Export microscope data with the Z axis, pixel dimensions, and Z spacing intact. Merged RGB images are unsuitable. If GFAP is the only structural marker, use mature samples only.
 
 ## Analyze and review
 
@@ -27,9 +29,9 @@ The [user guide](docs/guide.en.md) covers image preparation, analysis, ROI editi
 
 ## Read and retain the results
 
-Each completed run saves three PNG overlays, a TXT report, an XLSX workbook, and `IHC_2D_ROI_Archive.zip`. The workbook reports area and fluorescence measurements for Whole Cell, Soma, and Processes, together with cell IDs, the selected Z range, and the review record. Measurements use the target channel's two-dimensional maximum-intensity projection over the selected Z range. They retain the source grayscale scale, including background signal, without background subtraction or intensity normalization.
+Each completed run saves three PNG overlays, a TXT report, an XLSX workbook, and `IHC_2D_ROI_Archive.zip`. The workbook reports area and fluorescence measurements for Whole Cell, Soma, and Processes, together with cell IDs, the selected Z range, and the review record. Measurements use the target channel's two-dimensional maximum-intensity projection over the selected Z range. Fiji measures the original grayscale values, including background signal, without subtracting the background or normalizing intensities.
 
-The ROI archive preserves final label masks, ImageJ ROIs, and their correspondence to the measurements for inspection or extraction. Keep the result folder with the original TIFF.
+The ROI archive preserves final label masks, ImageJ ROIs, and their correspondence to the measurements for inspection or extraction. Keep both the result folder and the original TIFF.
 
 ## Legacy v1.0.1 script package
 

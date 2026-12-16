@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import math
 from collections.abc import Mapping, Sequence
-from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import FIRST_COMPLETED, ThreadPoolExecutor, wait
 from typing import Any
 
 import numpy as np
@@ -130,15 +130,27 @@ def _dapi_plane_normalization_bounds(
         max_workers=worker_count,
         thread_name_prefix="ihc-z-dapi-bounds",
     ) as executor:
-        bounds: list[tuple[float, float]] = []
-        for chunk_start in range(0, int(volume.shape[0]), worker_count):
-            chunk_end = min(chunk_start + worker_count, int(volume.shape[0]))
-            bounds.extend(
-                executor.map(
-                    plane_bounds,
-                    (volume[z_index] for z_index in range(chunk_start, chunk_end)),
-                )
-            )
+        depth = int(volume.shape[0])
+        bounds: list[tuple[float, float]] = [(0.0, 0.0)] * depth
+        # Refill on completion while retaining the original Z order and limit.
+        pending = {
+            executor.submit(plane_bounds, volume[z_index]): z_index
+            for z_index in range(worker_count)
+        }
+        next_z = worker_count
+        try:
+            while pending:
+                completed, _ = wait(pending, return_when=FIRST_COMPLETED)
+                for future in completed:
+                    z_index = pending.pop(future)
+                    bounds[z_index] = future.result()
+                while next_z < depth and len(pending) < worker_count:
+                    pending[executor.submit(plane_bounds, volume[next_z])] = next_z
+                    next_z += 1
+        except BaseException:
+            for future in pending:
+                future.cancel()
+            raise
         return tuple(bounds)
 
 
@@ -1042,7 +1054,12 @@ def score_z_position_best_candidates(
     if len(position_projections) != 5:
         raise ValueError("Exactly five cached Z-position projections are required")
     dapi = np.asarray(dapi_stack)
-    if dapi.ndim != 3 or dapi.shape[0] < 2 or not np.all(np.isfinite(dapi)):
+    # Integer samples cannot contain NaN/Inf; other dtype checks stay unchanged.
+    if (
+        dapi.ndim != 3
+        or dapi.shape[0] < 2
+        or (dapi.dtype.kind not in "iu" and not np.all(np.isfinite(dapi)))
+    ):
         raise ValueError("DAPI stack must contain at least two Z planes")
     if min(pixel_width_um, pixel_height_um, pixel_depth_um) <= 0.0:
         raise ValueError("Positive XYZ calibration is required")

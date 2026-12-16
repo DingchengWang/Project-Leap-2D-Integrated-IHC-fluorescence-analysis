@@ -4,7 +4,7 @@
 
 Project Leap 2D 结合开源分割模型与 Project Leap 原创的细胞框选方法，在多通道免疫组化（IHC）荧光图像中描绘星形胶质细胞的感兴趣区域（ROI）。定制的 Fiji（ImageJ）流程分别测量整细胞、胞体和突起区域内的多项目标通道荧光指标。研究者可以直接测量自动生成的区域，也可以先检查和编辑区域，再完成测量。
 
-本仓库提供“**星形胶质细胞荧光强度分析**”模块 **v1.1.1** 的源码和文档。请从 [Project Leap 网站](https://dingchengwang.github.io/Project-Leap/zh/)下载 **Project Leap v1.0.0**，再在主程序中安装模块。各版本的变化见[版本记录](CHANGELOG.md)。
+本仓库提供**星形胶质细胞荧光强度分析模块 v1.1.2** 的源码和文档。[使用指南](docs/guide.zh.md)以 **Project Leap v1.0.1** 的界面为例。模块各版本的变化见[版本记录](CHANGELOG.md)。
 
 <!-- leap-media:start whole-cell-result -->
 <p align="center">
@@ -15,9 +15,11 @@ Project Leap 2D 结合开源分割模型与 Project Leap 原创的细胞框选�
 
 ## 准备图像与安装模块
 
-使用 **macOS 27 或更新版本的 Apple Silicon Mac**。打开 Project Leap 的“**功能与维护**”，安装“**星形胶质细胞荧光强度分析**”，等待显示“**模块已就绪**”。主程序会一并安装所需的科学计算环境、模型和 Fiji。
+请在配备 Apple 芯片、运行 macOS 27 或更高版本的 Mac 上下载并安装 [Project Leap](https://dingchengwang.github.io/Project-Leap/zh/downloads/)。打开“**功能与维护**”，在“**星形胶质细胞荧光强度分析**”下点击“**安装分析模块**”。主程序会一并安装所需的科学计算环境、模型和 Fiji。等界面显示“**模块已就绪**”后再开始分析。
 
-准备一个多通道 `.tif` 或 `.tiff`，分别包含 DAPI、eGFP 和／或 GFAP，以及 KCNN1、KCNN2、KCNN3、KCNJ10 中的一个待测标记物。图像应保留 Z 轴及像素、切片的物理间距。显微镜原生采集文件需先导出为带标定的 TIFF，合并后的 RGB 彩色图不适用。结构通道仅使用 GFAP、没有 eGFP 时，该分析分支仅适用于成熟星形胶质细胞。
+如果已经安装模块，请进入“**设置 → 软件更新 → 检查更新**”。新版本在 GitHub 发布后，还需加入 Project Leap 的更新目录，才能在软件内安装或更新。
+
+准备一份带物理标定的多通道 `.tif` 或 `.tiff` 文件。DAPI、至少一种结构标记物（eGFP 或 GFAP）和一种待测标记物（KCNN1、KCNN2、KCNN3 或 KCNJ10）应各占一个独立通道。从显微镜软件导出时，请保留 Z 轴、像素的物理尺寸和 Z 层间距。合并后的 RGB 图像不适用。若只用 GFAP 标记细胞结构，则仅支持成熟样本。
 
 ## 分析与审核
 

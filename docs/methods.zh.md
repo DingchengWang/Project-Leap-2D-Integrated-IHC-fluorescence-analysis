@@ -2,7 +2,7 @@
 
 [English](methods.en.md) · [项目说明](../README_中文.md) · [使用指南](guide.zh.md)
 
-Project Leap 2D 将开源分割模型与原创的细胞框选方法结合，通过细胞核与结构信号的关联描绘星形胶质细胞区域。程序利用带物理标定的 Z-stack 选择分析深度、识别细胞，再在所得二维区域内测量一个目标通道。本文解释模块 **v1.1.1** 的区域定义和测量范围。软件版本变化见[版本记录](../CHANGELOG.md)。
+**星形胶质细胞荧光强度分析模块 v1.1.2** 结合开源分割模型和 Project Leap 原创的细胞框选方法，将细胞核与相应的细胞结构匹配。模块利用带物理标定的 Z-stack 选择分析深度、识别细胞，再分别测量每个细胞的三类二维区域内的目标通道荧光。软件更新内容见[版本记录](../CHANGELOG.md)。
 
 ## 输入数据与通道作用
 
@@ -73,7 +73,7 @@ Fiji 对所选 Z 范围内的目标通道生成**二维最大强度投影**：�
 
 ## 源码位置
 
-- [深度窗口构建](../engine/project_leap_2d/images/image_processing.py)、[eGFP 流程](../engine/project_leap_2d/analysis_controller.py)及[候选选择](../engine/project_leap_2d/segmentation/candidate_selection.py)。
+- [深度窗口构建](../engine/project_leap_2d/images/image_processing.py)、[eGFP 流程](../engine/project_leap_2d/analysis_controller.py)、[候选排序](../engine/project_leap_2d/segmentation/candidate_selection.py)及 [Z 窗口评分](../engine/project_leap_2d/segmentation/z_position_quality.py)。
 - [GFAP-only 流程](../engine/project_leap_2d/analysis_modes/gfap_only/gfap_only_pipeline.py)及[细胞归属与区域构建](../engine/project_leap_2d/analysis_modes/gfap_only/gfap_only_analysis.py)。
 - [Fiji 审核与测量](../engine/project_leap_2d/fiji_review/resources/astrocyte_roi_reviewer.groovy)、[工作簿输出](../engine/project_leap_2d/reporting/excel_results.py)、[最终 ROI 归档](../engine/project_leap_2d/final_roi_archive.py)及[桌面适配](../engine/project_leap_2d/desktop_adapter.py)。
 - TIFF 导入、通道映射、组件管理和桌面界面位于 [Project Leap 主仓库](https://github.com/DingchengWang/Project-Leap)。第三方来源和许可证见 [THIRD_PARTY_NOTICES.md](../THIRD_PARTY_NOTICES.md)。

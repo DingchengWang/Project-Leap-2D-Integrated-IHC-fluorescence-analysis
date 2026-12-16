@@ -1,15 +1,14 @@
 # This functional source module is assembled into one shared runtime.
 from __future__ import annotations
 
-def rank_candidates(masks: list[np.ndarray], rows: list[dict]) -> int:
-    count = len(masks)
-    if count == 0:
-        raise ValueError("No candidate masks to rank")
-    if count == 1:
-        rows[0].update({"mean_candidate_iou": 1.0, "auto_selection_score": 1.0, "auto_selected": True})
-        return 0
+def _candidate_iou_pairs(masks, cache):
+    """Yield pairs in the original order; cache only already evaluated prefixes.
 
-    mean_iou = np.zeros(count, dtype=np.float64)
+    The optional cache belongs to one position-local ranking call. Its 6, 12,
+    and 18 mask prefixes retain the same indices and are never reordered.
+    Areas and buffers are still evaluated at each original ranking boundary.
+    """
+    count = len(masks)
     mask_areas = np.asarray(
         [np.count_nonzero(mask) for mask in masks],
         dtype=np.int64,
@@ -17,6 +16,10 @@ def rank_candidates(masks: list[np.ndarray], rows: list[dict]) -> int:
     intersection_buffer = np.empty_like(masks[0], dtype=bool)
     for left in range(count):
         for right in range(left + 1, count):
+            key = (left, right)
+            if cache is not None and key in cache:
+                yield left, right, cache[key]
+                continue
             np.logical_and(
                 masks[left],
                 masks[right],
@@ -25,8 +28,23 @@ def rank_candidates(masks: list[np.ndarray], rows: list[dict]) -> int:
             intersection = int(np.count_nonzero(intersection_buffer))
             union = int(mask_areas[left] + mask_areas[right] - intersection)
             iou = intersection / union if union else 1.0
-            mean_iou[left] += iou
-            mean_iou[right] += iou
+            if cache is not None:
+                cache[key] = iou
+            yield left, right, iou
+
+
+def rank_candidates(masks: list[np.ndarray], rows: list[dict], *, _iou_cache=None) -> int:
+    count = len(masks)
+    if count == 0:
+        raise ValueError("No candidate masks to rank")
+    if count == 1:
+        rows[0].update({"mean_candidate_iou": 1.0, "auto_selection_score": 1.0, "auto_selected": True})
+        return 0
+
+    mean_iou = np.zeros(count, dtype=np.float64)
+    for left, right, iou in _candidate_iou_pairs(masks, _iou_cache):
+        mean_iou[left] += iou
+        mean_iou[right] += iou
     mean_iou /= count - 1
 
     def rank01(values: list[float], higher_is_better: bool = True) -> np.ndarray:
@@ -89,7 +107,7 @@ def rank_candidates(masks: list[np.ndarray], rows: list[dict]) -> int:
         )
     return best
 
-def rank_production_candidates(masks: list[np.ndarray], rows: list[dict]) -> int:
+def rank_production_candidates(masks: list[np.ndarray], rows: list[dict], *, _iou_cache=None) -> int:
     eligible = [index for index, row in enumerate(rows) if not row.get("error")]
     if not eligible:
         errors = "\n".join(
@@ -109,7 +127,7 @@ def rank_production_candidates(masks: list[np.ndarray], rows: list[dict]) -> int
             )
     eligible_masks = [masks[index] for index in eligible]
     eligible_rows = [rows[index] for index in eligible]
-    best_eligible_position = rank_candidates(eligible_masks, eligible_rows)
+    best_eligible_position = rank_candidates(eligible_masks, eligible_rows, _iou_cache=_iou_cache)
     for row in eligible_rows:
         row["selection_eligible"] = True
     return eligible[best_eligible_position]
@@ -217,6 +235,7 @@ def rank_candidates_family_balanced(
     *,
     expected_families: tuple[str, ...] = EXPECTED_CANDIDATE_FAMILIES,
     expected_z_interval_count: int = EXPECTED_Z_INTERVAL_COUNT,
+    _iou_cache=None,
 ) -> int:
     count = len(masks)
     if count == 0:
@@ -234,23 +253,9 @@ def rank_candidates_family_balanced(
         return 0
 
     pairwise_iou = np.eye(count, dtype=np.float64)
-    mask_areas = np.asarray(
-        [np.count_nonzero(mask) for mask in masks],
-        dtype=np.int64,
-    )
-    intersection_buffer = np.empty_like(masks[0], dtype=bool)
-    for left in range(count):
-        for right in range(left + 1, count):
-            np.logical_and(
-                masks[left],
-                masks[right],
-                out=intersection_buffer,
-            )
-            intersection = int(np.count_nonzero(intersection_buffer))
-            union = int(mask_areas[left] + mask_areas[right] - intersection)
-            iou = intersection / union if union else 1.0
-            pairwise_iou[left, right] = iou
-            pairwise_iou[right, left] = iou
+    for left, right, iou in _candidate_iou_pairs(masks, _iou_cache):
+        pairwise_iou[left, right] = iou
+        pairwise_iou[right, left] = iou
 
     clustered_cells, candidate_weights = family_z_balance_structure(
         rows,
@@ -420,6 +425,7 @@ def rank_pre_distribution_baseline_candidates(
     *,
     morphology_baseline_count: int = 30,
     expected_z_interval_count: int = EXPECTED_Z_INTERVAL_COUNT,
+    _iou_cache=None,
 ) -> tuple[int, dict[str, object]]:
     if len(masks) != len(rows):
         raise ValueError("Candidate mask and row counts do not match")
@@ -442,6 +448,7 @@ def rank_pre_distribution_baseline_candidates(
     morphology_baseline_position = rank_production_candidates(
         masks[:morphology_baseline_count],
         morphology_baseline_rows,
+        _iou_cache=_iou_cache,
     )
     for index, morphology_baseline_row in enumerate(morphology_baseline_rows):
         rows[index]["morphology_baseline_mean_candidate_iou"] = (
@@ -508,6 +515,7 @@ def rank_pre_distribution_baseline_candidates(
             rows,
             expected_families=PRE_DISTRIBUTION_BASELINE_CANDIDATE_FAMILIES,
             expected_z_interval_count=expected_z_interval_count,
+            _iou_cache=_iou_cache,
         )
         incumbent_z_key = (
             int(rows[morphology_baseline_position]["z_start_0based"]),
@@ -638,12 +646,14 @@ def rank_position_production_candidates(
     pre_distribution_rows = [
         dict(row) for row in rows[:pre_distribution_count]
     ]
+    iou_cache = {}
     pre_distribution_position, pre_distribution_details = (
         rank_pre_distribution_baseline_candidates(
             masks[:pre_distribution_count],
             pre_distribution_rows,
             morphology_baseline_count=morphology_count,
             expected_z_interval_count=1,
+            _iou_cache=iou_cache,
         )
     )
     morphology_candidate = pre_distribution_details[
@@ -732,6 +742,7 @@ def rank_position_production_candidates(
             rows,
             expected_families=EXPECTED_CANDIDATE_FAMILIES,
             expected_z_interval_count=1,
+            _iou_cache=iou_cache,
         )
         challenger_position = max(
             range(complete_count),

@@ -2,17 +2,22 @@
 
 [中文](guide.zh.md) · [Overview](../README.md) · [Methods](methods.en.md)
 
-This guide covers image import, automatic generation of regions of interest (ROIs), the choice to measure directly or review regions in Fiji, and the resulting fluorescence measurements. It is written for laboratory users familiar with fluorescence images and describes module **v1.1.1** in Project Leap.
+This guide walks you through an analysis with **Astrocyte Fluorescence Intensity Measurement v1.1.2**. It uses the English interface in **Project Leap v1.0.1**. You can measure the regions of interest (ROIs) that the module generates automatically or review and edit them in Fiji first.
 
 ## Before starting
 
-Download **Project Leap v1.0.0** from the [Project Leap website](https://dingchengwang.github.io/Project-Leap/en/) and install it on an Apple Silicon Mac running macOS 27 or later. Open **Modules & Maintenance**, install **Astrocyte Fluorescence Intensity Measurement**, and wait for **Module ready**. The application installs the required scientific runtime, models, and Fiji. The control names below follow the English interface; choose English under **Settings → Interface language** if needed.
+[Download Project Leap](https://dingchengwang.github.io/Project-Leap/en/downloads/) for an Apple Silicon Mac running macOS 27 or later. To change the interface language, go to **Settings → Language & appearance → Interface language**. You can choose **English**, **Español**, or **中文**. Fiji uses its own language settings.
 
-Have one multichannel TIFF containing separate DAPI, eGFP and/or GFAP channels, plus one target: KCNN1, KCNN2, KCNN3, or KCNJ10. Project Leap splits these channels into working images automatically; use the multichannel TIFF as input. A merged RGB picture is unsuitable. The TIFF must retain its depth axis and physical pixel/slice spacing; the program reads these automatically. Exact supported layouts are listed under [Input data](methods.en.md#input-data-and-channel-roles).
+- To **install the module**, open **Modules & Maintenance**, find **Astrocyte Fluorescence Intensity Measurement**, and click **Install analysis module**. Project Leap installs the required scientific runtime, models, and Fiji. Wait for **Module ready**.
+- To **update an installed module**, go to **Settings → Software updates → Check for Updates**. Project Leap offers the version in its update catalog, which may differ from the latest GitHub release. Check the installed version in **Modules & Maintenance**.
+
+Prepare one multichannel TIFF with DAPI, at least one structural marker (eGFP or GFAP), and one target marker (KCNN1, KCNN2, KCNN3, or KCNJ10) in separate channels. Keep the Z axis and the physical spacing along X, Y, and Z. Project Leap reads the calibration and creates single-channel working images automatically. A merged RGB image cannot serve as input. See [Input data and channel roles](methods.en.md#input-data-and-channel-roles) for supported layouts.
 
 ## 1. Import the image
 
 Select **Astrocyte Fluorescence Intensity Measurement** in the sidebar. In **Image import**, click **Choose image…**, or drag one `.tif`/`.tiff` into the import area. If prompted, select the **Image series** and **Time point** you intend to analyze. This run processes that selection.
+
+Before starting the analysis, click **Remove** in the upper-right corner of **Image import** to clear the selection, or **Change image** to choose another file. Both actions leave the original TIFF intact. **Current Display Preview** shows which channel and Z plane you are viewing.
 
 The application displays image dimensions, channel and Z-plane counts, data type, and voxel calibration. It checks this metadata automatically. If the file has missing calibration or an unsupported layout, read the message, obtain a correctly exported TIFF from the image provider, and import it again.
 
@@ -115,11 +120,13 @@ The program validates and saves these six files together:
 | `IHC_2D_Whole_Astrocyte_Overlay.png` | Whole-cell outlines and IDs |
 | `IHC_2D_Astrocyte_Soma_Overlay.png` | Soma outlines and IDs |
 | `IHC_2D_Astrocyte_Processes_Overlay.png` | Process outlines and IDs |
-| `IHC_2D_Analysis_Report.txt` | Analysis settings, selection details, and run report |
+| `Astrocyte Fluorescence Intensity Report.txt` | Analysis settings, selection details, and run report |
 | `IHC_2D_Fluorescence_Results.xlsx` | Measurements for all three regions and the edit record |
 | `IHC_2D_ROI_Archive.zip` | Final label masks, ImageJ ROIs, calibration, identities, and their correspondence to the measurements |
 
-Keep the result folder and original TIFF for future reference. Extract the ROI archive to inspect the final label masks or ImageJ ROIs. Completed fluorescence tasks currently have no one-click route back into ROI editing.
+The report filename shown above applies to new analyses in Project Leap v1.0.1. Earlier results may still contain `IHC_2D_Analysis_Report.txt`.
+
+Keep both the result folder and the original TIFF. Extract the ROI archive to inspect the final label masks or ImageJ ROIs. Project Leap currently has no shortcut to resume ROI editing in a completed fluorescence task.
 
 ## 7. Handle a stopped run or maintain the module
 
@@ -127,4 +134,6 @@ After cancellation or failure, return to the module, resolve the reported error,
 
 If Project Leap closes while its background process remains alive, reopening the application can reconnect to that task. If the process has exited, the task may be marked interrupted; start a new run after addressing the cause.
 
-When the application requests module repair, open **Modules & Maintenance**. Use the application's cleanup controls for managed temporary data. Deleting a task removes its managed data and results; export files you need before deleting it. External original images and exported copies remain outside that deletion.
+If the module needs repair, open **Modules & Maintenance** and click **Check and Repair** on the fluorescence module. In Project Leap v1.0.1, the progress bar appears only on that module’s card, even while the app checks shared components. Repair restores the installed version. To get a newer version, use **Check for Updates**.
+
+Use the app’s cleanup controls to remove temporary data. Before deleting a task, export any results you want to keep. Deleting a task removes its managed data and results. The original TIFF and exported copies stored outside the task folder remain in place.

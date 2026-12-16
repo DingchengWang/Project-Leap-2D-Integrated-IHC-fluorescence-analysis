@@ -2,7 +2,7 @@
 
 [中文](methods.zh.md) · [Overview](../README.md) · [User guide](guide.en.md)
 
-Project Leap 2D combines open-source segmentation models with its original method for associating nuclear and structural evidence to delineate astrocyte regions. It uses a calibrated Z-stack to select analysis depth and identify cells, then measures one target channel within the resulting two-dimensional regions. This document explains the region definitions and measurement scope of module **v1.1.1**. Software changes are listed in [CHANGELOG.md](../CHANGELOG.md).
+**Astrocyte Fluorescence Intensity Measurement v1.1.2** uses open-source segmentation models and Project Leap’s method for matching nuclei to cellular structures. The module uses a calibrated Z-stack to select the analysis depth and identify cells. It then measures fluorescence from one target channel in three two-dimensional regions of each cell. See the [changelog](../CHANGELOG.md) for software changes.
 
 ## Input data and channel roles
 
@@ -73,7 +73,7 @@ Use known-age references appropriate to the experiment and inspect cell boundari
 
 ## Source map
 
-- [Depth-window construction](../engine/project_leap_2d/images/image_processing.py), [eGFP orchestration](../engine/project_leap_2d/analysis_controller.py), and [candidate selection](../engine/project_leap_2d/segmentation/candidate_selection.py).
+- [Depth-window construction](../engine/project_leap_2d/images/image_processing.py), [eGFP workflow](../engine/project_leap_2d/analysis_controller.py), [candidate ranking](../engine/project_leap_2d/segmentation/candidate_selection.py), and [Z-window scoring](../engine/project_leap_2d/segmentation/z_position_quality.py).
 - [GFAP-only orchestration](../engine/project_leap_2d/analysis_modes/gfap_only/gfap_only_pipeline.py) and [cell ownership and compartments](../engine/project_leap_2d/analysis_modes/gfap_only/gfap_only_analysis.py).
 - [Fiji review and measurement](../engine/project_leap_2d/fiji_review/resources/astrocyte_roi_reviewer.groovy), [workbook output](../engine/project_leap_2d/reporting/excel_results.py), [final ROI archive](../engine/project_leap_2d/final_roi_archive.py), and [desktop adapter](../engine/project_leap_2d/desktop_adapter.py).
 - The [Project Leap host repository](https://github.com/DingchengWang/Project-Leap) owns TIFF import, channel mapping, component management, and the desktop interface. Third-party sources and licensing are recorded in [THIRD_PARTY_NOTICES.md](../THIRD_PARTY_NOTICES.md).

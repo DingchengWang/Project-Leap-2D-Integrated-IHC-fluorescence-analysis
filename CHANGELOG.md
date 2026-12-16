@@ -1,5 +1,19 @@
 # Changelog / 版本记录
 
+## 1.1.2 — Candidate ranking and DAPI processing / 候选排序与 DAPI 图像处理
+
+- When ranking candidate masks within a Z window, the eGFP workflow reuses the intersection over union (IoU) for pairs it has already compared.
+- As each thread finishes calculating the normalization bounds for one DAPI plane, it can start the next. The thread limit stays the same, and the module returns the results in the original Z order.
+- For integer DAPI images, the module skips a redundant scan for nonfinite values. It still checks floating-point images for NaN and infinity.
+
+The criteria for selecting the Z range and defining ROIs are unchanged. Fiji still measures raw target-channel intensities on the maximum-intensity projection of the selected Z range, with background signal included.
+
+- 在 eGFP 分析中，同一 Z 窗口内的候选掩膜分阶段排序。后续排序会复用已比较过的掩膜对的交并比（IoU）。
+- 计算 DAPI 逐层归一化的上下限时，每个线程完成一层后即可处理下一层。并发上限保持不变，结果仍按原始 Z 层顺序汇总。
+- 整数型 DAPI 图像不含 NaN 或无穷值，模块会跳过这项检查。浮点型图像仍按原规则检查。
+
+Z 范围的选择标准和 ROI 定义保持不变。Fiji 仍在所选 Z 范围的最大强度投影上测量目标通道的原始灰度值，保留其中的背景信号。
+
 ## 1.1.1 — shared runtime compatibility / 共享运行环境兼容修复
 
 This release fixes an analysis startup error: the module now correctly uses the shared analysis environment installed by Project Leap. Analysis algorithms, models, and parameters remain unchanged.
