@@ -9,7 +9,7 @@ import time
 from pathlib import Path
 
 from project_leap_2d.desktop_events import check_cancelled, emit_event, register_process, record_review_result
-from project_leap_2d.desktop_paths import fiji_process_environment
+from project_leap_2d.desktop_paths import fiji_launch_arguments, fiji_process_environment
 
 
 def terminate_fiji_process_group(
@@ -77,6 +77,7 @@ def launch_fiji_workflow(
     log_path = run_dir / "fiji_console.log"
     command = [
         str(launcher),
+        *fiji_launch_arguments(launcher),
         "--memory",
         "16G",
         "--allow-multiple",

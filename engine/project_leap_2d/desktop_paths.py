@@ -6,6 +6,7 @@ import sys
 import fcntl
 import hashlib
 import json
+import stat
 from contextlib import contextmanager
 from pathlib import Path, PurePosixPath
 from typing import Mapping
@@ -145,6 +146,101 @@ def _java_quote(value: str) -> str:
     raise ValueError("Java runtime paths cannot contain both single and double quotes")
 
 
+def fiji_launch_arguments(launcher: Path) -> list[str]:
+    """Keep shared desktop Fiji on its packaged Java and launcher configuration.
+
+    The host authenticates the installed manifest. Recheck the launch-sensitive
+    trees immediately before spawning Fiji; no check or mutation of standalone
+    installations is performed here.
+    """
+    configured = os.environ.get("PROJECT_LEAP_FIJI_ROOT")
+    if os.environ.get("PROJECT_LEAP_DESKTOP_WORKER") != "1" or configured is None:
+        return []
+    root = require_absolute_real_path(configured, "PROJECT_LEAP_FIJI_ROOT")
+    reject_protected_path(root, "Fiji component root")
+    runtime_path = require_absolute_real_path(root / "runtime.json", "Fiji descriptor")
+    manifest_path = require_absolute_real_path(root / "content-manifest.json", "Fiji manifest")
+    runtime = json.loads(runtime_path.read_text(encoding="utf-8"))
+    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    if (not isinstance(runtime, dict) or runtime.get("component_id") != "fiji"
+            or runtime.get("schema_version") != 2
+            or not isinstance(manifest, dict) or manifest.get("schema_version") != 1
+            or manifest.get("component_id") != "fiji"
+            or not runtime.get("component_version")
+            or manifest.get("component_version") != runtime["component_version"]
+            or not isinstance(manifest.get("entries"), dict)):
+        raise ValueError("Shared Fiji descriptor and manifest do not match; repair the module")
+    entries = manifest["entries"]
+
+    def checked_path(relative: str) -> Path:
+        if (not isinstance(relative, str) or not relative or "\\" in relative
+                or PurePosixPath(relative).is_absolute()
+                or any(part in ("", ".", "..") for part in relative.split("/"))):
+            raise ValueError("Shared Fiji manifest contains an invalid path")
+        return root / relative
+
+    def verify_entry(relative: str) -> None:
+        path = checked_path(relative)
+        expected = entries.get(relative, {})
+        info = path.lstat()
+        if stat.S_ISLNK(info.st_mode):
+            valid = (expected.get("type") == "symlink"
+                     and os.readlink(path) == expected.get("target")
+                     and path.exists() and _within(path.resolve(), root))
+        elif stat.S_ISDIR(info.st_mode):
+            valid = (expected.get("type") == "directory"
+                     and stat.S_IMODE(info.st_mode) == expected.get("mode"))
+        elif stat.S_ISREG(info.st_mode):
+            actual = _file_fingerprint(path)
+            valid = (expected.get("type") == "file"
+                     and stat.S_IMODE(info.st_mode) == expected.get("mode")
+                     and actual["size_bytes"] == expected.get("bytes")
+                     and actual["sha256"] == expected.get("sha256"))
+        else:
+            valid = False
+        if not valid:
+            raise ValueError("Shared Fiji launch files differ from the manifest; repair the module: " + relative)
+
+    verify_entry("runtime.json")
+    relative_launcher = runtime.get("fiji_launcher")
+    declared_launcher = require_absolute_real_path(checked_path(relative_launcher), "Fiji launcher")
+    if require_absolute_real_path(launcher, "Fiji launcher") != declared_launcher:
+        raise ValueError("Fiji launcher does not match the shared component descriptor")
+    verify_entry(relative_launcher)
+    if not os.access(declared_launcher, os.X_OK):
+        raise ValueError("Shared Fiji launcher is not executable")
+    payload = PurePosixPath(relative_launcher).parts[0]
+    pending = root / payload / "update"
+    if pending.exists() or pending.is_symlink():
+        raise ValueError("Shared Fiji has pending updates; repair the module before analysis")
+    prefixes = (payload + "/config", payload + "/java")
+    expected_paths = {name for name in entries
+                      if any(name == prefix or name.startswith(prefix + "/") for prefix in prefixes)}
+    actual_paths = set()
+    for prefix in prefixes:
+        tree = require_absolute_real_path(root / prefix, "Fiji launch directory")
+        if not tree.is_dir():
+            raise ValueError("Shared Fiji launch directory is missing: " + prefix)
+        actual_paths.add(prefix)
+        for directory, dirs, files in os.walk(tree, followlinks=False):
+            actual_paths.update((Path(directory) / name).relative_to(root).as_posix()
+                                for name in dirs + files)
+    if actual_paths != expected_paths:
+        raise ValueError("Shared Fiji configuration or Java files changed; repair the module")
+    for relative in sorted(expected_paths):
+        verify_entry(relative)
+    java_candidates = [name for name in expected_paths
+                       if name.startswith(payload + "/java/") and name.endswith("/bin/java")
+                       and entries[name].get("type") == "file"]
+    if len(java_candidates) != 1:
+        raise ValueError("Shared Fiji must declare exactly one packaged Java executable")
+    java = require_absolute_real_path(root / java_candidates[0], "Fiji Java executable")
+    if not os.access(java, os.X_OK):
+        raise ValueError("Packaged Fiji Java is not executable")
+    # Jaunch prioritizes this explicit CLI selection over fiji.cfg and JAVA_HOME.
+    return ["--java-home=" + str(java.parent.parent)]
+
+
 def fiji_process_environment() -> dict[str, str]:
     environment = os.environ.copy()
     if environment.get("PROJECT_LEAP_DESKTOP_WORKER") != "1":
@@ -167,6 +263,7 @@ def fiji_process_environment() -> dict[str, str]:
         raise FileNotFoundError(f"Desktop Java preferences adapter is missing: {preferences_jar}")
     arguments = ["-D" + key + "=" + _java_quote(str(value)) for key, value in directories.items()]
     arguments.extend([
+        "-Dimagej.updater.disableAutocheck=true",
         "-Djava.util.prefs.PreferencesFactory=org.projectleap.desktop.TaskPreferencesFactory",
         "-Xbootclasspath/a:" + _java_quote(str(preferences_jar)),
     ])

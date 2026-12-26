@@ -21,7 +21,7 @@ from .cell_edit_context import (
     relocate_cell_edit_context,
 )
 from .fiji_launcher import terminate_fiji_process_group
-from ..desktop_paths import fiji_cache_root, fiji_process_environment
+from ..desktop_paths import fiji_cache_root, fiji_launch_arguments, fiji_process_environment
 from ..desktop_events import check_cancelled, emit_event, register_process, record_review_result
 
 
@@ -247,6 +247,7 @@ def launch_cell_edit_fiji_workflow(
     log_path = run_dir / "fiji_console.log"
     command = [
         str(launcher),
+        *fiji_launch_arguments(launcher),
         "--memory",
         "16G",
         "--allow-multiple",

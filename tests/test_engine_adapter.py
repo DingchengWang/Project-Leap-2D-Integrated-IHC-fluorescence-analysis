@@ -7,6 +7,7 @@ import io
 import hashlib
 import json
 import os
+import stat
 import subprocess
 import sys
 import tempfile
@@ -14,12 +15,12 @@ import types
 import unittest
 from contextlib import redirect_stderr
 from pathlib import Path
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "engine"))
 from project_leap_2d.desktop_adapter import _run_scientific_workflow, run_request, validate_request
 from project_leap_2d import desktop_adapter as adapter
-from project_leap_2d.desktop_paths import configure_worker_paths, fiji_cache_root, fiji_process_environment, validate_request_paths
+from project_leap_2d.desktop_paths import configure_worker_paths, fiji_cache_root, fiji_launch_arguments, fiji_process_environment, validate_request_paths
 
 
 class EngineAdapterTests(unittest.TestCase):
@@ -480,9 +481,142 @@ class EngineAdapterTests(unittest.TestCase):
         self.assertNotIn("JDK_JAVA_OPTIONS", environment)
         self.assertNotIn("_JAVA_OPTIONS", environment)
         self.assertNotIn("/wrong", environment["JAVA_TOOL_OPTIONS"])
+        self.assertIn("-Dimagej.updater.disableAutocheck=true", environment["JAVA_TOOL_OPTIONS"])
         for relative in ("java-home", "java-prefs/user", "java-prefs/system", "java-tmp"):
             self.assertTrue((self.run / "cache" / relative).is_dir())
             self.assertIn('"' + str(self.run / "cache" / relative) + '"', environment["JAVA_TOOL_OPTIONS"])
+
+    def managed_fiji_fixture(self):
+        root = self.root / "shared Fiji 中文"
+        launcher = root / "Fiji/Fiji.app/Contents/MacOS/fiji-macos-arm64"
+        java_home = root / "Fiji/java/bundled-version/Contents/Home"
+        files = {
+            launcher: b"#!/bin/sh\nexit 1\n",
+            root / "Fiji/config/jaunch/fiji.toml": b"jaunch-version = 1\n",
+            root / "Fiji/config/jaunch/jvm.toml": b"# packaged launch configuration\n",
+            java_home / "bin/java": b"test-only Java executable",
+            java_home / "lib/server/libjvm.dylib": b"test-only JVM library",
+            java_home / "release": b'JAVA_VERSION="fixture"\n',
+        }
+        for path, content in files.items():
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_bytes(content)
+        launcher.chmod(0o700)
+        (java_home / "bin/java").chmod(0o700)
+        (java_home.parent / "bin").symlink_to("Home/bin", target_is_directory=True)
+        (root / "runtime.json").write_text(json.dumps({
+            "schema_version": 2, "component_id": "fiji", "component_version": "fixture-version",
+            "fiji_launcher": launcher.relative_to(root).as_posix(),
+        }))
+        entries = {}
+        for directory, dirs, filenames in os.walk(root, followlinks=False):
+            for name in dirs + filenames:
+                path = Path(directory) / name
+                info = path.lstat()
+                if path.is_symlink():
+                    entry = {"type": "symlink", "target": os.readlink(path)}
+                elif path.is_dir():
+                    entry = {"type": "directory", "mode": stat.S_IMODE(info.st_mode)}
+                else:
+                    entry = {"type": "file", "mode": stat.S_IMODE(info.st_mode),
+                             "bytes": info.st_size, "sha256": hashlib.sha256(path.read_bytes()).hexdigest()}
+                entries[path.relative_to(root).as_posix()] = entry
+        (root / "content-manifest.json").write_text(json.dumps({
+            "schema_version": 1, "component_id": "fiji", "component_version": "fixture-version", "entries": entries,
+        }))
+        environment = {"PROJECT_LEAP_DESKTOP_WORKER": "1", "PROJECT_LEAP_FIJI_ROOT": str(root),
+                       "PROJECT_LEAP_CACHE_ROOT": str(self.run / "cache"), "JAVA_HOME": "/external/Java"}
+        return root, launcher, java_home, environment
+
+    def test_shared_fiji_explicitly_selects_manifest_java_with_spaces_and_internal_links(self):
+        _root, launcher, java_home, environment = self.managed_fiji_fixture()
+        with patch.dict(os.environ, environment, clear=True):
+            self.assertEqual(fiji_launch_arguments(launcher), ["--java-home=" + str(java_home)])
+
+    def test_standalone_and_legacy_fiji_keep_existing_java_selection(self):
+        for environment in ({"PROJECT_LEAP_FIJI_ROOT": "/unavailable"}, {"PROJECT_LEAP_DESKTOP_WORKER": "1"}):
+            with self.subTest(environment=environment), patch.dict(os.environ, environment, clear=True):
+                self.assertEqual(fiji_launch_arguments(self.launcher), [])
+
+    def test_shared_fiji_rejects_pending_updates_including_empty_or_broken_links(self):
+        root, launcher, _java_home, environment = self.managed_fiji_fixture()
+        pending = root / "Fiji/update"
+        with patch.dict(os.environ, environment, clear=True):
+            pending.mkdir()
+            with self.assertRaisesRegex(ValueError, "pending updates"):
+                fiji_launch_arguments(launcher)
+            pending.rmdir()
+            pending.symlink_to("missing-update")
+            with self.assertRaisesRegex(ValueError, "pending updates"):
+                fiji_launch_arguments(launcher)
+
+    def test_shared_fiji_rejects_configuration_and_java_changes_before_launch(self):
+        root, launcher, java_home, environment = self.managed_fiji_fixture()
+        with patch.dict(os.environ, environment, clear=True):
+            for path in (root / "Fiji/config/jaunch/fiji.toml", java_home / "bin/java",
+                         java_home / "lib/server/libjvm.dylib", launcher):
+                original = path.read_bytes()
+                try:
+                    path.write_bytes(b"X" * len(original))
+                    with self.subTest(path=path), self.assertRaisesRegex(ValueError, "differ from the manifest"):
+                        fiji_launch_arguments(launcher)
+                finally:
+                    path.write_bytes(original)
+            for path in (root / "Fiji/config/jaunch/fiji.cfg", root / "Fiji/java/another-jdk"):
+                try:
+                    path.write_text("unapproved")
+                    with self.subTest(path=path), self.assertRaisesRegex(ValueError, "configuration or Java files changed"):
+                        fiji_launch_arguments(launcher)
+                finally:
+                    path.unlink()
+
+    def test_shared_fiji_rejects_redirected_java_and_mismatched_launcher(self):
+        root, launcher, java_home, environment = self.managed_fiji_fixture()
+        with patch.dict(os.environ, environment, clear=True):
+            with self.assertRaisesRegex(ValueError, "does not match"):
+                fiji_launch_arguments(self.launcher)
+            link = java_home.parent / "bin"
+            link.unlink()
+            link.symlink_to("/usr/bin", target_is_directory=True)
+            with self.assertRaisesRegex(ValueError, "differ from the manifest"):
+                fiji_launch_arguments(launcher)
+
+    def test_both_fiji_launch_routes_apply_managed_arguments_before_run_and_block_updates(self):
+        root, launcher, java_home, environment = self.managed_fiji_fixture()
+        manifest_path = self.run / "manifest.json"
+        manifest_path.write_text("{}")
+        for filename, function_name in (("fiji_launcher.py", "launch_fiji_workflow"),
+                                        ("cell_edit_fiji_bridge.py", "launch_cell_edit_fiji_workflow")):
+            path = Path(__file__).resolve().parents[1] / "engine/project_leap_2d/fiji_review" / filename
+            tree = ast.parse(path.read_text())
+            function = next(node for node in tree.body if isinstance(node, ast.FunctionDef) and node.name == function_name)
+            module = ast.Module(body=[ast.ImportFrom(module="__future__", names=[ast.alias(name="annotations")], level=0), function], type_ignores=[])
+            ast.fix_missing_locations(module)
+            popen = Mock(side_effect=RuntimeError("fixture spawn boundary"))
+            namespace = {"Path": Path, "fiji_launch_arguments": fiji_launch_arguments,
+                         "fiji_process_environment": fiji_process_environment,
+                         "subprocess": types.SimpleNamespace(Popen=popen, STDOUT=subprocess.STDOUT)}
+            exec(compile(module, str(path), "exec"), namespace)
+            with self.subTest(route=filename), patch.dict(os.environ, environment, clear=True):
+                with self.assertRaisesRegex(RuntimeError, "fixture spawn boundary"):
+                    namespace[function_name](launcher=launcher, run_dir=self.run,
+                                             manifest_path=manifest_path, timeout_minutes=1)
+                command = popen.call_args.args[0]
+                java_option = "--java-home=" + str(java_home)
+                self.assertEqual(command[0], str(launcher))
+                self.assertEqual(command.count(java_option), 1)
+                self.assertLess(command.index(java_option), command.index("--run"))
+                self.assertIn("-Dimagej.updater.disableAutocheck=true", popen.call_args.kwargs["env"]["JAVA_TOOL_OPTIONS"])
+                pending = root / "Fiji/update"
+                pending.mkdir()
+                popen.reset_mock()
+                try:
+                    with self.assertRaisesRegex(ValueError, "pending updates"):
+                        namespace[function_name](launcher=launcher, run_dir=self.run,
+                                                 manifest_path=manifest_path, timeout_minutes=1)
+                    popen.assert_not_called()
+                finally:
+                    pending.rmdir()
 
     def test_rejects_scientific_overrides(self):
         for arguments in (["--skip-fiji"], ["--disable-cellpose"], ["--input-dir", "/tmp"]):
