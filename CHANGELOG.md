@@ -1,5 +1,15 @@
 # Changelog / 版本记录
 
+## 1.1.3 — Fiji startup / Fiji 启动
+
+- Fiji review uses its verified bundled Java. Before launching, the module checks the packaged startup configuration and Java files and rejects pending Fiji updates or changed files with repair guidance.
+- ImageJ’s automatic update check is disabled during review sessions. ROI analysis, measurement rules, models, and result formats are unchanged.
+
+### 中文说明
+
+- Fiji 审核使用通过校验的内置 Java。启动前，模块会检查随包的配置和 Java 文件。若发现文件变化或待应用的 Fiji 更新，模块会暂停启动并提示修复。
+- 审核期间关闭 ImageJ 的自动更新检查。ROI 分析、测量规则、模型和结果格式保持不变。
+
 ## 1.1.2 — Candidate ranking and DAPI processing / 候选排序与 DAPI 图像处理
 
 - When ranking candidate masks within a Z window, the eGFP workflow reuses the intersection over union (IoU) for pairs it has already compared.

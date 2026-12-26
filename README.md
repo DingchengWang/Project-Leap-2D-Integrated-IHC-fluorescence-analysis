@@ -4,7 +4,7 @@
 
 Project Leap 2D delineates whole-cell, soma, and process regions in multichannel immunohistochemistry (IHC) images of astrocytes. It combines open-source segmentation models with Project Leap's original method for defining regions of interest (ROIs). A customized Fiji (ImageJ) workflow then measures multiple target-channel fluorescence metrics within these regions. Researchers can measure the automatically generated regions directly or review and edit them before measurement.
 
-This repository contains the source code and documentation for **Astrocyte Fluorescence Intensity Measurement v1.1.2**. The [user guide](docs/guide.en.md) shows the interface in **Project Leap v1.0.1**. See the [changelog](CHANGELOG.md) for changes to the module.
+This repository contains the source code and documentation for **Astrocyte Fluorescence Intensity Measurement v1.1.3**. The [user guide](docs/guide.en.md) shows the interface in **Project Leap v1.0.2**. See the [changelog](CHANGELOG.md) for changes to the module.
 
 <!-- leap-media:start whole-cell-result -->
 <p align="center">

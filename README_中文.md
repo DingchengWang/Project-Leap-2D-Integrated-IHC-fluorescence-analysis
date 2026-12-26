@@ -4,7 +4,7 @@
 
 Project Leap 2D 结合开源分割模型与 Project Leap 原创的细胞框选方法，在多通道免疫组化（IHC）荧光图像中描绘星形胶质细胞的感兴趣区域（ROI）。定制的 Fiji（ImageJ）流程分别测量整细胞、胞体和突起区域内的多项目标通道荧光指标。研究者可以直接测量自动生成的区域，也可以先检查和编辑区域，再完成测量。
 
-本仓库提供**星形胶质细胞荧光强度分析模块 v1.1.2** 的源码和文档。[使用指南](docs/guide.zh.md)以 **Project Leap v1.0.1** 的界面为例。模块各版本的变化见[版本记录](CHANGELOG.md)。
+本仓库提供**星形胶质细胞荧光强度分析模块 v1.1.3** 的源码和文档。[使用指南](docs/guide.zh.md)以 **Project Leap v1.0.2** 的界面为例。模块各版本的变化见[版本记录](CHANGELOG.md)。
 
 <!-- leap-media:start whole-cell-result -->
 <p align="center">

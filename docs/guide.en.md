@@ -2,7 +2,7 @@
 
 [中文](guide.zh.md) · [Overview](../README.md) · [Methods](methods.en.md)
 
-This guide walks you through an analysis with **Astrocyte Fluorescence Intensity Measurement v1.1.2**. It uses the English interface in **Project Leap v1.0.1**. You can measure the regions of interest (ROIs) that the module generates automatically or review and edit them in Fiji first.
+This guide walks you through an analysis with **Astrocyte Fluorescence Intensity Measurement v1.1.3**. It uses the English interface in **Project Leap v1.0.2**. You can measure the regions of interest (ROIs) that the module generates automatically or review and edit them in Fiji first.
 
 ## Before starting
 
@@ -40,7 +40,7 @@ With eGFP, **Automatic** under **Sample Age** selects a processing profile from 
 
 Click **Start analysis** in the analysis-status panel. Project Leap opens the original TIFF in read-only mode and creates calibrated, single-channel working copies in a separate task folder. It then selects the analysis depth and proposes Whole Cell, Soma, and Processes ROIs.
 
-If Start analysis is unavailable, check the displayed module status, required series/time selection, channel assignments, and GFAP-only age setting. During analysis, keep Project Leap and Fiji open. When the status becomes **Awaiting Fiji review**, click **Review in Fiji** to bring Fiji forward.
+If Start analysis is unavailable, check the displayed module status, required series/time selection, channel assignments, and GFAP-only age setting. During analysis, keep Project Leap and Fiji open. While the status shows **Starting Fiji**, wait for the reviewer to become ready. When the status becomes **Awaiting Fiji review**, click **Review in Fiji** to bring Fiji forward.
 
 <!-- leap-media:start awaiting-fiji-review -->
 <p align="center">
@@ -107,7 +107,7 @@ If you entered **Review ROIs**, finish any editing first. If Trim is open, apply
 <p align="center"><em>The Waiting window has buttons to finish review and measure, or revert edits.</em></p>
 <!-- leap-media:end finish-review-and-measure -->
 
-After either **Measure Now** or **Finish Review and Measure**, Project Leap continues automatically. Wait for **Completed**, then click **View results**.
+After either **Measure Now** or **Finish Review and Measure**, Project Leap continues automatically. Once the results and final run details are saved, the workspace returns to an empty input state. Open **Jobs & Results**, select the completed analysis, and click a file or **Open results folder**.
 
 Open `IHC_2D_Fluorescence_Results.xlsx` and choose **Whole Cell**, **Soma**, or **Processes**. Each row contains one cell's measurements in that region. `Astrocyte_ID` matches the overlay label. `Mean` is the average pixel intensity in the ROI; `Median` is its middle pixel intensity. `Manual_Review_Used` records whether **Review ROIs** was entered. **Review Audit** records the edits applied and reverted during that workflow.
 
@@ -124,7 +124,7 @@ The program validates and saves these six files together:
 | `IHC_2D_Fluorescence_Results.xlsx` | Measurements for all three regions and the edit record |
 | `IHC_2D_ROI_Archive.zip` | Final label masks, ImageJ ROIs, calibration, identities, and their correspondence to the measurements |
 
-The report filename shown above applies to new analyses in Project Leap v1.0.1. Earlier results may still contain `IHC_2D_Analysis_Report.txt`.
+The report filename shown above applies to new analyses in Project Leap v1.0.1 or later. Earlier results may still contain `IHC_2D_Analysis_Report.txt`.
 
 Keep both the result folder and the original TIFF. Extract the ROI archive to inspect the final label masks or ImageJ ROIs. Project Leap currently has no shortcut to resume ROI editing in a completed fluorescence task.
 
@@ -134,6 +134,8 @@ After cancellation or failure, return to the module, resolve the reported error,
 
 If Project Leap closes while its background process remains alive, reopening the application can reconnect to that task. If the process has exited, the task may be marked interrupted; start a new run after addressing the cause.
 
-If the module needs repair, open **Modules & Maintenance** and click **Check and Repair** on the fluorescence module. In Project Leap v1.0.1, the progress bar appears only on that module’s card, even while the app checks shared components. Repair restores the installed version. To get a newer version, use **Check for Updates**.
+If the module needs repair, open **Modules & Maintenance** and click **Check and Repair** on the fluorescence module. The progress bar appears only on that module’s card, even while the app checks shared components. Repair restores the installed version. To get a newer version, use **Check for Updates**.
+
+Project Leap checks its managed Fiji before analysis. This module uses Fiji’s verified bundled Java and disables ImageJ’s automatic update check during review. If Fiji verification fails, use **Check and Repair**; manage updates to this copy through Project Leap.
 
 Use the app’s cleanup controls to remove temporary data. Before deleting a task, export any results you want to keep. Deleting a task removes its managed data and results. The original TIFF and exported copies stored outside the task folder remain in place.
